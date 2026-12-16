@@ -2,7 +2,7 @@
 
 **An Android app for reading fanfiction on [Archive of Our Own](https://archiveofourown.org) — built for long reading sessions, offline reading and keeping up with the works you follow.**
 
-> MoonReader is an unofficial, fan-made project. It is not affiliated with, endorsed by or supported by Archive of Our Own or the Organization for Transformative Works (OTW). Please don't contact AO3 Support about this app.
+> MoonReader is an unofficial, fan-made project. It is not affiliated with, endorsed by or supported by Archive of Our Own or the Organization for Transformative Works (OTW). Please don't contact AO3 Support about this app. It is NOT monetized in any way, nor will it ever be. No ads, no subscriptions, no premium, no price. I am tired.
 
 
 <p>
@@ -42,7 +42,7 @@
 ### And also
 - Kudos, comments, bookmarks (with notes, tags, private and rec) and subscriptions for works and series
 - Opens AO3 links from other apps, or straight from the clipboard
-- Imports your library from the Archive Reader app
+- Imports your library from the Archive Reader app (because that's where I came from. I am so tired.)
 - Backups, a choice of download folder, a data usage counter and a "background work only on Wi-Fi" switch
 - Light and dark themes with a choice of main colour
 
@@ -84,7 +84,7 @@ Or from a terminal:
 AO3 is run by volunteers and funded by donations, and it has no public API, so MoonReader reads its web pages just like a browser would. To keep the load low, it:
 
 - sends at most about one request per second and respects AO3's rate limits
-- checks quiet works less often, and only re-loads a work's details when something actually changed
+- checks quiet works less often, and only reloads a work's details when something actually changed (this is also in part to save your mobile data from oblivion)
 - downloads works one at a time
 
 If you enjoy reading on AO3, please consider [donating to the OTW](https://archiveofourown.org/donate).
@@ -97,13 +97,5 @@ If you enjoy reading on AO3, please consider [donating to the OTW](https://archi
 
 ## Contributing
 
-Bug reports and pull requests are welcome. If something stops working after a change on AO3's side, [`Ao3Parser.kt`](app/src/main/java/com/moonreader/app/data/net/Ao3Parser.kt) is the place to look first.
-
-## Built with
-
-[Kotlin](https://kotlinlang.org) and [Jetpack Compose](https://developer.android.com/compose), with [Room](https://developer.android.com/training/data-storage/room), [WorkManager](https://developer.android.com/topic/libraries/architecture/workmanager), [OkHttp](https://square.github.io/okhttp/), [Jsoup](https://jsoup.org), [Coil](https://coil-kt.github.io/coil/), [kotlinx.serialization](https://github.com/Kotlin/kotlinx.serialization) and [Reorderable](https://github.com/Calvin-LL/Reorderable).
-
-## License
-
-See [LICENSE](LICENSE).
+Bug reports and pull requests are welcome, I suppose. I made this for me and my friends and decided publishing it would make things easier. It works, and I'd like it to keep working. If something stops working after a change on AO3 itself, [`Ao3Parser.kt`](app/src/main/java/com/moonreader/app/data/net/Ao3Parser.kt) is probably the place to look first. Have fun.
  
