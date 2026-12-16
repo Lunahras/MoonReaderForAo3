@@ -6,9 +6,9 @@
 
 
 <p>
-  <img src="docs/screenshots/home.png" width="220" alt="Home screen">
-  <img src="docs/screenshots/reader.png" width="220" alt="Reader">
-  <img src="docs/screenshots/work.png" width="220" alt="Work info">
+  <img src="docs/screenshots/home.jpg" width="220" alt="Home screen">
+  <img src="docs/screenshots/reader.jpg" width="220" alt="Reader">
+  <img src="docs/screenshots/work.jpg" width="220" alt="Work info">
 </p>
 
 
