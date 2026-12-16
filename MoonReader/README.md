@@ -1,109 +1,90 @@
-# 🌙 MoonReader
+# MoonReader – an AO3 reader for Android
 
-**An Android app for reading fanfiction on [Archive of Our Own](https://archiveofourown.org) — built for long reading sessions, offline reading and keeping up with the works you follow.**
+Kotlin + Jetpack Compose, Room, WorkManager, OkHttp and Jsoup. minSdk 26 (Android 8), targetSdk 35.
 
-> MoonReader is an unofficial, fan-made project. It is not affiliated with, endorsed by or supported by Archive of Our Own or the Organization for Transformative Works (OTW). Please don't contact AO3 Support about this app.
+## Opening it
+1. Unzip, then in Android Studio choose **File → Open** and select the `MoonReader` folder.
+2. Let Gradle sync (it downloads Gradle 8.9 and the dependencies the first time).
+3. Run the `app` configuration on a device or emulator.
 
+## Where things live (`app/src/main/java/com/moonreader/app/`)
+| Folder / file | What it does |
+|---|---|
+| `data/net/Ao3Parser.kt` | **Every AO3 HTML selector.** If AO3 changes its page layout, fix it here. |
+| `data/net/Ao3Service.kt` | Login, kudos, comments, subscribe, bookmark, listings |
+| `data/net/SearchUrls.kt` | Builds AO3 search / tag / bookmark filter URLs |
+| `data/net/ContentFilter.kt` | On-device filters (*/Reader, max fandoms, blocked tags, ratings, to-read filtering) |
+| `data/net/Session.kt` | Encrypted cookie storage (Android Keystore AES-GCM) |
+| `data/db/` | Room database (works, chapters, to-read, queue, history, saved searches, blocked tags) |
+| `data/repo/LibraryRepository.kt` | Downloads, offline chapters, queue/to-read logic |
+| `work/Background.kt` | 2-hourly update checks, downloads, silent notifications |
+| `ui/MoonApp.kt` | Navigation, side menu, clipboard links |
+| `ui/screens/ReaderScreen.kt` | The reader |
+| `ui/components/RichText.kt` | HTML + work-skin CSS renderer (alignment, sizes, colours, images, links) |
+| `ui/components/TagField.kt` | Tag inputs with AO3 autocomplete |
+| `data/sync/GistSync.kt` | Sync with the Firefox extension through a secret GitHub Gist |
+| `data/importer/` | Archive Reader backup (.ao3) import: Hive decoder + mapping |
+| `data/repo/ChapterStore.kt` | Download storage (app storage or a folder you pick) |
+| `ui/components/Components.kt` | Work card, moon/circle indicator, paging |
 
-<p>
-  <img src="docs/screenshots/home.png" width="220" alt="Home screen">
-  <img src="docs/screenshots/reader.png" width="220" alt="Reader">
-  <img src="docs/screenshots/work.png" width="220" alt="Work info">
-</p>
+## Security notes
+* The password is only held in memory for the single HTTPS login request, then wiped. It is never written to disk.
+* Only AO3's session cookie is kept, encrypted with a non-exportable Android Keystore key.
+* Screenshots are blocked on the login screen, cloud/device-transfer backups are disabled, and cleartext HTTP is disallowed.
+* App backups (Settings → Create backup) never include login data.
 
+## Good to know
+* AO3 has no public API, so the app reads its web pages. Requests are spaced ~1 s apart and honour AO3's rate limits.
+* Updates: the checker reads each subscribed work's chapter index (/navigate), which AO3 doesn't record in your reading history. Full work info is only re-fetched when something changed or it's 3+ days old, and then while logged out, so that doesn't create history entries either. Background requests always yield to whatever you're looking at.
+* Downloads (to-read list) are fetched logged-out. Works restricted to logged-in users are downloaded when added from their own info page (already in your history by then), or from anywhere if you allow it in Settings → AO3 history.
+* Removing a work from the to-read list deletes its downloaded chapters and images. Settings → Storage shows space used and clears chapters cached while reading other works online.
+* Hard guarantee: any background job (update checks, downloads, Firefox sync) that tries to load a work or chapter page while logged in is blocked in `Ao3Client` (`HistoryGuardException`). Per AO3's source, only those pages (WorksController#show, ChaptersController#show) record history.
+* Settings → AO3 history lists every work MoonReader loaded while logged in, to trace history entries.
+* Work formatting: AO3 strips inline styles, so colours and sizes come from the creator's work skin. Text sizes are clamped to 0.7×–1.8× your reader size.
+* Some filters (*/Reader exclusion, max fandom tags, blocked tags in keyword search, hiding Mature/Explicit) are applied on the device after AO3 returns a page, so a page can show fewer than 20 works. The list says how many were hidden.
+* AO3 records its own reading history when you open a work while logged in (if history is enabled in your AO3 preferences).
 
-## Features
+## Importing from Archive Reader
+Settings → Import → *Import from Archive Reader*, then pick the `.ao3` backup. It merges (never overwrites MoonReader data):
+works and their metadata, chapters marked read, reading positions (chapter + paragraph), the to-read list in its original order,
+the 100 most recently read works into in-app history, saved searches, followed creators (as "Works by …" searches), blocked tags,
+and a few settings (accent colour, keep screen on, status bar in full screen, last opened work).
+Chapters Archive Reader only knew by number get temporary ids; their read flags move to the real chapters the first time the work is opened online.
+Not imported: blocked creators, reading-time statistics, text-to-speech settings, cached search results, drafts.
 
-### Reading
-- A clean reader with your choice of font, text size, line and paragraph spacing, margins, and background and text colours
-- Keeps the work's own formatting: alignment, colours and text sizes from the creator's work skin, images, and working links and footnotes
-- Swipe between chapters, with the next chapter loaded in advance
-- Remembers exactly where you left off — the chapter *and* the spot in the text
-- Full screen with one or two taps, an optional status bar, a reading progress bar on any edge, keep-screen-on and text selection
-- Kudos, comments (drafts are kept if you close the box) and marking chapters as read, without leaving the reader
+## Firefox extension
+The companion extension (separate download, `moonreader-firefox`) adds to-read / queue buttons, "next in queue" and
+MoonReader's progress icons to AO3 in desktop Firefox. Both sides sync through two secret GitHub Gists – one written only
+by the app (lists, weekly snapshot, small change notes), one only by browsers (their changes) – so they never overwrite
+each other. Changes are detected with a ~1 KB revision check, so an idle day costs about 65 KB.
+Set it up under Settings → Sync with Firefox. See the extension's README for the full walkthrough.
 
-### Your library
-- **To-read list** — works are downloaded for offline reading, including images, and get new chapters automatically
-- **Queue** — a short, drag-to-reorder list; finish a work and *Next in queue* takes you straight to the next one
-- **Status at a glance** — a crescent moon for works on AO3, a full circle once downloaded; grey, in-progress and finished colours, in three colour schemes
-- **History** — your AO3 reading history and the app's own list of recently opened works
+## Data use
+* Update checks are tiered: works updated in the last 90 days every 2 hours, in the last year daily, quiet for over a year twice a week, complete weekly.
+  The refresh button on Updates checks every work (switchable), and "Check every work when on Wi-Fi" drops the tiers on unmetered networks.
+  The subscription list is re-read twice a day, work info only when a work changed, and automatic checks are skipped if one ran in the last 30 minutes.
+* Settings → Data usage shows this month's traffic per category (counted compressed, on the wire) and has a
+  "Background work only on Wi-Fi" switch (update checks, Firefox sync and automatic downloads wait for Wi-Fi).
 
-### Search
-- Tag search and keyword search with all of AO3's filters, and suggestions for tags as you type
-- Extra filters AO3 doesn't have: hide reader-insert works, cap the number of fandoms, and search several languages at once
-- Saved searches, blocked tags, and an option to hide Mature or Explicit works
+## Opening AO3 links in MoonReader
+The app declares archiveofourown.org as a supported web address. Android only enables this automatically for apps
+the website itself vouches for, so switch it on once: Settings → Links → *Open AO3 links in MoonReader* → tick
+archiveofourown.org. Works, chapters, series, creators and tags open in the app; other AO3 pages (log in, comments…)
+are passed on to your browser.
 
-### Keeping up
-- Checks subscribed **works, series and creators** for new chapters and new works, with silent notifications
-- New works and chapters are marked *New* until you open them
-- A summary on the Updates screen shows when the last check ran and what it found
-- Checks quieter works less often to save mobile data, with options to check everything on Wi-Fi or on demand
+## Downloads
+All downloads go through one queue (`work/DownloadQueue.kt`) worked through by a single foreground worker with a
+progress notification, one work at a time, so large to-read lists finish instead of being cut off by Android's
+10-minute limit for background jobs. Anything you open or tap always gets the next request slot ahead of downloads.
 
-### And also
-- Kudos, comments, bookmarks (with notes, tags, private and rec) and subscriptions for works and series
-- Opens AO3 links from other apps, or straight from the clipboard
-- Imports your library from the Archive Reader app
-- Backups, a choice of download folder, a data usage counter and a "background work only on Wi-Fi" switch
-- Light and dark themes with a choice of main colour
+## Series & creator subscriptions
+Update checks also read your subscribed series and creators (`?type=series`, `?type=users`, same 12-hour list refresh as works)
+and check each with the same activity tiers. Series: page 1 gives the work count; when it grows, the last page is loaded and
+unseen works are new. Creators: page 1 of their works; any work id above the newest seen before is new. New works show at the
+top of Updates ("New in …" / "New from …") for 30 days and in the notification. Tracking lives in its own file
+(`data/repo/FollowStore.kt`), not the database. The first check of a series or creator only records it.
 
-## Firefox companion
-
-The optional **MoonReader Companion** extension brings your library to AO3 in Firefox. It shows MoonReader's status icons and chapters-read counts on every work, and adds to-read and queue buttons and *Next in queue*. It also marks chapters as read while you read on AO3, and puts *Keep reading* one click away.
-
-The app and the extension sync through two private gists on **your own GitHub account**, so your phone and computer don't need to be on the same network, and no other server is involved.
-
-## Getting the app
-
-### Download
-Ready-made APKs will be on the [Releases](../../releases) page. Download the latest `.apk` on your phone and open it. Android will ask you to allow installs from your browser or file manager.
-
-Requires **Android 8.0 or newer**.
-
-### Build it yourself
-1. Install [Android Studio](https://developer.android.com/studio).
-2. Clone this repository and open the folder with **File → Open**.
-3. Let Gradle sync. The first sync downloads Gradle and the dependencies, which can take a few minutes.
-4. Press **Run** to install it on a connected phone or an emulator, or build an APK with **Build → Build App Bundle(s) / APK(s) → Build APK(s)**.
-
-Or from a terminal:
-
-```sh
-./gradlew assembleDebug
-# → app/build/outputs/apk/debug/app-debug.apk
-```
-
-## Privacy and security
-
-- **Your AO3 password is never stored.** It's only used for the login request to archiveofourown.org, over HTTPS, and then cleared from memory. MoonReader keeps only AO3's login cookie, encrypted with a key in your phone's secure Keystore.
-- **No analytics, ads or tracking**, and no servers of ours. The app only talks to AO3, and to GitHub if you set up the Firefox companion.
-- **Your AO3 reading history stays meaningful.** Background work (update checks, downloads, sync) uses pages AO3 doesn't record, or loads works logged out, so only works you actually open end up in your AO3 history. Settings → AO3 history lists every time the app opened a work while logged in.
-- Screenshots are blocked on the login screen, and app backups never include login data.
-
-## Being gentle with AO3
-
-AO3 is run by volunteers and funded by donations, and it has no public API, so MoonReader reads its web pages just like a browser would. To keep the load low, it:
-
-- sends at most about one request per second and respects AO3's rate limits
-- checks quiet works less often, and only re-loads a work's details when something actually changed
-- downloads works one at a time
-
-If you enjoy reading on AO3, please consider [donating to the OTW](https://archiveofourown.org/donate).
-
-## Known limitations
-
-- Because MoonReader reads AO3's web pages, a change to AO3's page layout can break parts of the app until it's updated. All of the page-reading code is in one file, [`Ao3Parser.kt`](app/src/main/java/com/moonreader/app/data/net/Ao3Parser.kt), to make fixes quick.
-- Works visible only to logged-in users have to be downloaded while logged in, so downloading them adds them to your AO3 history. That's off by default, except for works you add from their own page.
-- How often background update checks actually run is up to Android. If they seem slow, set MoonReader's battery use to **Unrestricted** in Android's settings.
-
-## Contributing
-
-Bug reports and pull requests are welcome. If something stops working after a change on AO3's side, [`Ao3Parser.kt`](app/src/main/java/com/moonreader/app/data/net/Ao3Parser.kt) is the place to look first.
-
-## Built with
-
-[Kotlin](https://kotlinlang.org) and [Jetpack Compose](https://developer.android.com/compose), with [Room](https://developer.android.com/training/data-storage/room), [WorkManager](https://developer.android.com/topic/libraries/architecture/workmanager), [OkHttp](https://square.github.io/okhttp/), [Jsoup](https://jsoup.org), [Coil](https://coil-kt.github.io/coil/), [kotlinx.serialization](https://github.com/Kotlin/kotlinx.serialization) and [Reorderable](https://github.com/Calvin-LL/Reorderable).
-
-## License
-
-See [LICENSE](LICENSE).
- 
+## "New" markers and the check summary
+Works with new chapters, and new works in followed series / from followed creators, are marked NEW (`data/repo/NewMarks.kt`)
+until opened in the app, or on AO3 with the Firefox extension (the app publishes the marked ids in `lists.json`; the extension
+sends `work.seen`). The Updates screen shows what the last check did and when Android last ran the scheduled background check.
